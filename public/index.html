@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Observability Platform</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px #0002;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: 0;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+            overflow-x: auto;
+            border-radius: 8px;
+            white-space: pre-wrap;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        .danger {
+            color: #dc2626;
+        }
+
+        .info {
+            background: #eff6ff;
+            padding: 15px;
+            border-left: 5px solid #2563eb;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🔍 API Observability Platform</h1>
+    <p>Agentless Backend Error Investigation & Automated Fix Generation</p>
+</header>
+
+<div class="container">
+
+    <!-- STATUS -->
+    <div class="card">
+
+        <h2>System Status</h2>
+
+        <p class="success">
+            ● PLATFORM RUNNING
+        </p>
+
+        <p>REST Log Ingestion: ✅</p>
+        <p>Stack Trace Analysis: ✅</p>
+        <p>Source Code Analysis: ✅</p>
+        <p>Root Cause Detection: ✅</p>
+        <p>Patch Generation: ✅</p>
+        <p>External Tokens: ❌ Not Required</p>
+
+    </div>
+
+
+    <!-- STEP 1 -->
+    <div class="card">
+
+        <h2>1. Ingest API Error</h2>
+
+        <p>
+            Generate a simulated backend API failure.
+        </p>
+
+        <button onclick="createLog()">
+            🚨 Send API Error
+        </button>
+
+        <pre id="log">
+Waiting for API error...
+        </pre>
+
+    </div>
+
+
+    <!-- STEP 2 -->
+    <div class="card">
+
+        <h2>2. Automatic Investigation</h2>
+
+        <button onclick="investigate()">
+            🔎 Investigate Error
+        </button>
+
+        <div id="investigation"></div>
+
+    </div>
+
+
+    <!-- STEP 3 -->
+    <div class="card">
+
+        <h2>3. Generate Deploy-Ready Patch</h2>
+
+        <button onclick="generatePatch()">
+            🛠 Generate Patch
+        </button>
+
+        <div id="patch"></div>
+
+    </div>
+
+
+    <!-- STEP 4 -->
+    <div class="card">
+
+        <h2>4. Pull Request</h2>
+
+        <button onclick="createPR()">
+            🚀 Generate Pull Request
+        </button>
+
+        <div id="pr"></div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+let logId = null;
+
+
+// ==========================================
+// STEP 1: CREATE API ERROR LOG
+// ==========================================
+
+async function createLog() {
+
+    try {
+
+        const response = await fetch(
+            "/api/logs",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    service: "user-service",
+
+                    method: "GET",
+
+                    endpoint: "/users/999",
+
+                    statusCode: 500,
+
+                    error: "TypeError",
+
+                    message:
+                        "Cannot read properties of undefined (reading 'name')",
+
+                    stackTrace:
+                        "TypeError: Cannot read properties of undefined\n" +
+                        "    at getUser (src/users.js:12:16)"
+
+                })
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (!data.success) {
+
+            alert("Failed to create log.");
+
+            return;
+
+        }
+
+
+        logId = data.log.id;
+
+
+        document.getElementById("log").textContent =
+            JSON.stringify(data.log, null, 2);
+
+
+    }
+
+    catch (error) {
+
+        alert("Server connection failed. Make sure node server.js is running.");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==========================================
+// STEP 2: INVESTIGATE ERROR
+// ==========================================
+
+async function investigate() {
+
+    if (!logId) {
+
+        alert("First click 'Send API Error'.");
+
+        return;
+
+    }
+
+
+    try {
+
+        const response = await fetch(
+            "/api/investigate/" + logId,
+            {
+                method: "POST"
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (!data.success) {
+
+            alert(data.error);
+
+            return;
+
+        }
+
+
+        const investigation =
+            data.investigation;
+
+        const analysis =
+            investigation.analysis;
+
+
+        document.getElementById(
+            "investigation"
+        ).innerHTML = `
+
+            <div class="info">
+
+                <h3 class="danger">
+                    🚨 ROOT CAUSE
+                </h3>
+
+                <p>
+                    ${analysis.rootCause}
+                </p>
+
+
+                <h3>
+                    📁 AFFECTED FILE
+                </h3>
+
+                <p>
+                    <b>
+                        ${investigation.sourceFile}
+                    </b>
+                </p>
+
+
+                <h3>
+                    📍 AFFECTED LINE
+                </h3>
+
+                <p>
+                    ${investigation.sourceLine}
+                </p>
+
+
+                <h3>
+                    ⚠ SEVERITY
+                </h3>
+
+                <p>
+                    ${analysis.severity}
+                </p>
+
+
+                <h3>
+                    🎯 CONFIDENCE
+                </h3>
+
+                <p>
+                    ${analysis.confidence}
+                </p>
+
+
+                <h3>
+                    💡 RECOMMENDATION
+                </h3>
+
+                <p>
+                    ${analysis.recommendation}
+                </p>
+
+
+                <h3>
+                    📄 SOURCE CODE
+                </h3>
+
+                <pre>${escapeHtml(
+                    investigation.sourceCode
+                )}</pre>
+
+            </div>
+        `;
+
+    }
+
+    catch (error) {
+
+        alert("Investigation failed.");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==========================================
+// STEP 3: GENERATE PATCH
+// ==========================================
+
+async function generatePatch() {
+
+    if (!logId) {
+
+        alert(
+            "First send and investigate an API error."
+        );
+
+        return;
+
+    }
+
+
+    try {
+
+        const response = await fetch(
+            "/api/generate-patch/" + logId,
+            {
+                method: "POST"
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (!data.success) {
+
+            alert(data.error);
+
+            return;
+
+        }
+
+
+        document.getElementById(
+            "patch"
+        ).innerHTML = `
+
+            <div class="info">
+
+                <h3 class="success">
+                    ✅ DEPLOY-READY PATCH
+                </h3>
+
+                <p>
+                    <b>Patch ID:</b>
+                    ${data.patch.id}
+                </p>
+
+                <p>
+                    <b>File:</b>
+                    ${data.patch.file}
+                </p>
+
+                <p>
+                    <b>Line:</b>
+                    ${data.patch.line}
+                </p>
+
+                <p>
+                    <b>Status:</b>
+                    ${data.patch.status}
+                </p>
+
+
+                <h3>
+                    🔧 FIXED CODE
+                </h3>
+
+                <pre>${escapeHtml(
+                    data.patch.fixed
+                )}</pre>
+
+            </div>
+        `;
+
+    }
+
+    catch (error) {
+
+        alert("Patch generation failed.");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==========================================
+// STEP 4: CREATE PULL REQUEST
+// ==========================================
+
+async function createPR() {
+
+    if (!logId) {
+
+        alert(
+            "Complete the investigation first."
+        );
+
+        return;
+
+    }
+
+
+    try {
+
+        const response = await fetch(
+            "/api/create-pr/" + logId,
+            {
+                method: "POST"
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        if (!data.success) {
+
+            alert(data.error);
+
+            return;
+
+        }
+
+
+        const pr =
+            data.pullRequest;
+
+
+        document.getElementById(
+            "pr"
+        ).innerHTML = `
+
+            <div class="info">
+
+                <h3 class="success">
+                    🚀 PULL REQUEST READY
+                </h3>
+
+                <p>
+                    <b>PR Number:</b>
+                    #${pr.number}
+                </p>
+
+                <p>
+                    <b>Title:</b>
+                    ${pr.title}
+                </p>
+
+                <p>
+                    <b>Branch:</b>
+                    ${pr.branch}
+                </p>
+
+                <p>
+                    <b>File:</b>
+                    ${pr.file}
+                </p>
+
+                <p>
+                    <b>Status:</b>
+                    ${pr.status}
+                </p>
+
+
+                <h3>
+                    📝 PATCH
+                </h3>
+
+                <pre>${escapeHtml(
+                    pr.patch
+                )}</pre>
+
+
+                <p>
+                    ℹ️ This prototype generates the
+                    Pull Request payload locally.
+                </p>
+
+            </div>
+        `;
+
+    }
+
+    catch (error) {
+
+        alert("Pull Request generation failed.");
+
+        console.error(error);
+
+    }
+
+}
+
+
+// ==========================================
+// SECURITY: ESCAPE HTML
+// ==========================================
+
+function escapeHtml(text) {
+
+    return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+
+}
+
+</script>
+
+</body>
+
+</html>
